@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Como Acessar sua Conta — JoviTools Studio</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Configuração personalizada do Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos de base: Tema claro (#F8FAFC), cards brancos (#FFFFFF) e acentos em azul moderno (#2563EB) */
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            overflow-x: hidden;
+        }
+
+        .step-card {
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.06);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .step-card:hover {
+            border-color: #93C5FD;
+            box-shadow: 0 18px 36px -12px rgba(37, 99, 235, 0.12);
+            transform: translateY(-2px);
+        }
+
+        .step-card.completed {
+            border-color: #60A5FA;
+            background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 100%);
+        }
+
+        .btn-blue-primary {
+            background-color: #2563EB;
+            color: #FFFFFF;
+            box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.28);
+            transition: all 0.2s ease;
+        }
+
+        .btn-blue-primary:hover {
+            background-color: #1D4ED8;
+            box-shadow: 0 6px 20px rgba(29, 78, 216, 0.38);
+            transform: translateY(-1px);
+        }
+
+        .bg-subtle-dots {
+            background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        @media print {
+            body {
+                background: #FFFFFF !important;
+            }
+            header, .no-print {
+                display: none !important;
+            }
+            .step-card {
+                box-shadow: none !important;
+                border: 1px solid #CBD5E1 !important;
+                break-inside: avoid;
+                margin-bottom: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-subtle-dots relative selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Barra Superior Fixa de Progresso Interativo -->
+    <header class="sticky top-0 z-50 backdrop-blur-md bg-white/90 border-b border-slate-200/80">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex items-center justify-between gap-4 mb-2.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center shadow-sm">
+                        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    </div>
+                    <span class="font-display font-bold text-sm sm:text-base tracking-tight text-slate-900">
+                        JoviTools <span class="text-blue-600">Studio</span>
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2.5 sm:gap-3">
+                    <!-- Contador de Progresso -->
+                    <span id="progress-text" class="text-xs sm:text-sm font-medium text-slate-600">
+                        Progresso: <strong class="text-slate-900" id="completed-count">0</strong> de 2 etapas concluídas
+                    </span>
+
+                    <!-- Botão Reiniciar -->
+                    <button onclick="resetProgress()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 border border-slate-200 hover:border-blue-200 text-xs font-medium text-slate-600 hover:text-blue-700 transition-all active:scale-95 cursor-pointer" title="Reiniciar progresso">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span class="hidden sm:inline">Reiniciar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de Progresso Visual -->
+            <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-blue-600 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notificação Toast Flutuante -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none no-print">
+        <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-white border border-blue-200 shadow-xl text-sm font-medium text-slate-800">
+            <div class="w-5 h-5 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <span id="toast-message">Ação realizada com sucesso!</span>
+        </div>
+    </div>
+
+    <!-- Conteúdo Principal -->
+    <main class="relative z-10 max-w-3xl mx-auto px-4 sm:px-6 pt-10 pb-20">
+        
+        <!-- Cabeçalho -->
+        <div class="text-center mb-12">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold uppercase tracking-wide mb-4">
+                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                GUIA OFICIAL DE ACESSO
+            </div>
+            
+            <h1 class="font-display text-3xl sm:text-4xl md:text-[42px] font-extrabold tracking-tight text-slate-900 mb-3.5 leading-tight">
+                Como Acessar o <span class="text-blue-600">Adobe Firefly</span>
+            </h1>
+            
+            <p class="text-slate-600 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
+                Siga as etapas abaixo para entrar na sua conta de forma rápida e segura.
+            </p>
+        </div>
+
+        <!-- Lista de Etapas -->
+        <div class="space-y-8">
+
+            <!-- ETAPA 01 -->
+            <article id="card-step-1" class="step-card rounded-2xl p-6 sm:p-8 relative">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center font-display font-bold text-blue-700 text-base shrink-0">
+                            01
+                        </div>
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-blue-600 block mb-0.5">ETAPA 01</span>
+                            <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                                Acesse a Tela de Login e Cole o E-mail
+                            </h2>
+                        </div>
+                    </div>
+
+                    <!-- Botão Marcar como Concluída -->
+                    <button onclick="toggleStep(1)" id="check-btn-1" class="no-print flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-xs font-medium text-slate-600 transition-all cursor-pointer shrink-0" aria-label="Marcar etapa 1 como concluída">
+                        <span class="check-circle w-4 h-4 rounded-md border border-slate-300 bg-white flex items-center justify-center transition-colors">
+                            <svg class="w-3 h-3 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span class="hidden sm:inline step-status-text">Concluir etapa</span>
+                    </button>
+                </div>
+
+                <div class="mt-4 sm:pl-14">
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-4">
+                        Copie o e-mail de acesso abaixo, abra a página oficial pelo botão azul e cole no campo indicado — a senha será preenchida automaticamente.
+                    </p>
+
+                    <!-- Caixa de Cópia Rápida do E-mail -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-blue-50/70 border border-blue-200/90 mb-5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-8 h-8 rounded-lg bg-white border border-blue-200 flex items-center justify-center text-blue-600 shrink-0">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="block text-[11px] font-semibold uppercase tracking-wider text-blue-700">E-mail de acesso</span>
+                                <span id="account-email" class="font-mono text-sm font-semibold text-slate-900 truncate block select-all">ersna.tazon@hotmail.com</span>
+                            </div>
+                        </div>
+
+                        <button onclick="copyEmail()" id="copy-email-btn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-blue-600 border border-blue-200 hover:border-blue-600 text-xs font-semibold text-blue-700 hover:text-white transition-all active:scale-95 cursor-pointer shrink-0 shadow-xs">
+                            <svg id="copy-icon" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span id="copy-btn-label">Copiar e-mail</span>
+                        </button>
+                    </div>
+
+                    <!-- Botão Azul Principal -->
+                    <div class="mb-6">
+                        <a href="https://auth.services.adobe.com/pt_BR/index.html?callback=https%3A%2F%2Fims-na1.adobelogin.com%2Fims%2Fadobeid%2Fadobedotcom-cc%2FAdobeID%2Ftoken%3Fredirect_uri%3Dhttps%253A%252F%252Fwww.adobe.com%252Fhome%253FacomLocale%253Dbr%2523old_hash%253D%2526from_ims%3Dtrue%2526client_id%3Dadobedotcom-cc%2526api%3Dauthorize%2526scope%3DAdobeID%252Copenid%252Cgnav%252Cpps.read%252Cread_organizations%252Cfirefly_api%252Cadditional_info.roles%252Caccount_cluster.read%26state%3D%257B%2522jslibver%2522%253A%2522v2-v0.61.0-1-gb4b3839%2522%252C%2522nonce%2522%253A%25221648826818526419%2522%257D%26code_challenge_method%3Dplain%26use_ms_for_expiry%3Dtrue&client_id=adobedotcom-cc&scope=AdobeID%2Copenid%2Cgnav%2Cpps.read%2Cread_organizations%2Cfirefly_api%2Cadditional_info.roles%2Caccount_cluster.read&state=%7B%22jslibver%22%3A%22v2-v0.61.0-1-gb4b3839%22%2C%22nonce%22%3A%221648826818526419%22%7D&relay=3b612155-bebf-461e-8b56-5221513b7ff2&locale=pt_BR&flow_type=token&idp_flow_type=login&s_p=google%2Cfacebook%2Capple%2Cmicrosoft%2Cline%2Ckakao&response_type=token&code_challenge_method=plain&redirect_uri=https%3A%2F%2Fwww.adobe.com%2Fhome%3FacomLocale%253Dbr%23old_hash%3D%26from_ims%3Dtrue%26client_id%3Dadobedotcom-cc%26api%3Dauthorize%26scope%3DAdobeID%2Copenid%2Cgnav%2Cpps.read%2Cread_organizations%2Cfirefly_api%2Cadditional_info.roles%2Caccount_cluster.read&use_ms_for_expiry=true#/" target="_blank" rel="noopener noreferrer" onclick="markStepDone(1)" class="btn-blue-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-display font-semibold text-sm sm:text-base active:scale-95 w-full sm:w-auto">
+                            <span>Acessar Tela de Login</span>
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                            </svg>
+                        </a>
+                    </div>
+
+                    <!-- Moldura Visual Ilustrativa Fiel da Tela "Fazer logon" -->
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="px-4 py-2.5 bg-slate-100/90 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                </div>
+                                <span class="text-xs font-medium text-slate-600 truncate">Tela "Fazer logon" — Preenchimento automático das credenciais</span>
+                            </div>
+                            <button onclick="openLightbox('step-1')" class="no-print inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                                </svg>
+                                <span>Ampliar</span>
+                            </button>
+                        </div>
+
+                        <div onclick="openLightbox('step-1')" id="visual-step-1" class="relative cursor-zoom-in group/img bg-white">
+                            <svg viewBox="0 0 760 430" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <filter id="cardShadow1" x="-10%" y="-10%" width="120%" height="125%">
+                                        <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0F172A" flood-opacity="0.18" />
+                                    </filter>
+                                </defs>
+
+                                <!-- Fundo Branco Limpo -->
+                                <rect width="760" height="430" fill="#FFFFFF" />
+
+                                <!-- Título Principal -->
+                                <text x="90" y="92" fill="#18181B" font-family="Inter, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.02em">Fazer logon</text>
+                                
+                                <!-- Subtítulo -->
+                                <text x="90" y="132" fill="#3F3F46" font-family="Inter, sans-serif" font-size="16" font-weight="400">Novo usuário?</text>
+                                <text x="200" y="132" fill="#0265DC" font-family="Inter, sans-serif" font-size="16" font-weight="500" text-decoration="underline">Crie uma conta</text>
+
+                                <!-- Rótulo Endereço de email -->
+                                <text x="90" y="194" fill="#52525B" font-family="Inter, sans-serif" font-size="13.5" font-weight="500">Endereço de email</text>
+
+                                <!-- Campo de Input de E-mail (à direita, parcialmente sobreposto pelo balão de dica como no print) -->
+                                <rect x="448" y="210" width="232" height="44" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" />
+                                <text x="464" y="237" fill="#1E293B" font-family="Inter, sans-serif" font-size="15.5" font-weight="500">ersna.tazon@hotm...</text>
+
+                                <!-- Caixa Escura "Dica Firefly" -->
+                                <g filter="url(#cardShadow1)">
+                                    <rect x="90" y="216" width="356" height="106" rx="12" fill="#0D1321" stroke="#EA580C" stroke-width="1.5" />
+                                    <!-- Ícone Chave Dourada -->
+                                    <circle cx="116" cy="244" r="5.5" fill="none" stroke="#FBBF24" stroke-width="2.2" />
+                                    <line x1="120" y1="240" x2="129" y2="231" stroke="#FBBF24" stroke-width="2.2" stroke-linecap="round" />
+                                    <line x1="126" y1="234" x2="129" y2="237" stroke="#FBBF24" stroke-width="2" stroke-linecap="round" />
+
+                                    <!-- Texto da Dica -->
+                                    <text x="136" y="248" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="14" font-weight="700">Dica Firefly: <tspan font-weight="400" fill="#E2E8F0">Dê um clique abaixo</tspan></text>
+                                    <text x="108" y="273" fill="#E2E8F0" font-family="Inter, sans-serif" font-size="14" font-weight="400">no campo para selecionar seu e-mail</text>
+                                    <text x="108" y="298" fill="#E2E8F0" font-family="Inter, sans-serif" font-size="14" font-weight="400">salvo e preencher a senha!</text>
+                                </g>
+
+                                <!-- Botão Azul "Continuar" -->
+                                <rect x="546" y="346" width="134" height="44" rx="22" fill="#0265DC" />
+                                <text x="613" y="373" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-size="15.5" font-weight="600">Continuar</text>
+                            </svg>
+                            <div class="no-print absolute inset-0 bg-blue-600/0 group-hover/img:bg-blue-600/5 transition-colors flex items-end justify-end p-3 pointer-events-none">
+                                <span class="opacity-0 group-hover/img:opacity-100 transition-opacity px-2.5 py-1 rounded-lg bg-slate-900/90 text-[11px] font-medium text-white shadow">
+                                    Clique para ampliar
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- ETAPA 02 -->
+            <article id="card-step-2" class="step-card rounded-2xl p-6 sm:p-8 relative">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center font-display font-bold text-blue-700 text-base shrink-0">
+                            02
+                        </div>
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-blue-600 block mb-0.5">ETAPA 02 • SE SOLICITADO</span>
+                            <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                                Código de Verificação (Caso Peça)
+                            </h2>
+                        </div>
+                    </div>
+
+                    <!-- Botão Marcar como Concluída -->
+                    <button onclick="toggleStep(2)" id="check-btn-2" class="no-print flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-300 hover:bg-blue-50/50 text-xs font-medium text-slate-600 transition-all cursor-pointer shrink-0" aria-label="Marcar etapa 2 como concluída">
+                        <span class="check-circle w-4 h-4 rounded-md border border-slate-300 bg-white flex items-center justify-center transition-colors">
+                            <svg class="w-3 h-3 text-white hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </span>
+                        <span class="hidden sm:inline step-status-text">Concluir etapa</span>
+                    </button>
+                </div>
+
+                <div class="mt-4 sm:pl-14">
+                    <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-5">
+                        Se a tela de confirmação de identidade aparecer, clique no botão azul abaixo para obter o <strong class="font-semibold text-slate-900">código de 6 dígitos</strong> enviado para <span class="font-medium text-slate-800">ersna.tazon@hotmail.com</span> e concluir o acesso.
+                    </p>
+
+                    <!-- Botão Azul Principal -->
+                    <div class="mb-6">
+                        <a href="#codigo-autenticacao" onclick="markStepDone(2)" class="btn-blue-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-display font-semibold text-sm sm:text-base active:scale-95 w-full sm:w-auto">
+                            <span>Pegar Código de Autenticação</span>
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                            </svg>
+                        </a>
+                    </div>
+
+                    <!-- Moldura Visual Ilustrativa Fiel da Tela "Verificar sua identidade" -->
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="px-4 py-2.5 bg-slate-100/90 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                    <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+                                </div>
+                                <span class="text-xs font-medium text-slate-600 truncate">Tela "Verificar sua identidade" — Inserção dos 6 dígitos</span>
+                            </div>
+                            <button onclick="openLightbox('step-2')" class="no-print inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors cursor-pointer shrink-0">
+                                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+                                </svg>
+                                <span>Ampliar</span>
+                            </button>
+                        </div>
+
+                        <div onclick="openLightbox('step-2')" id="visual-step-2" class="relative cursor-zoom-in group/img bg-white">
+                            <svg viewBox="0 0 760 440" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+                                <!-- Fundo Branco Limpo -->
+                                <rect width="760" height="440" fill="#FFFFFF" />
+
+                                <!-- Ícone de Envelope Minimalista -->
+                                <g transform="translate(90, 44)">
+                                    <rect x="0" y="0" width="76" height="50" rx="5" fill="#FFFFFF" stroke="#A1A1AA" stroke-width="2.2" />
+                                    <polyline points="2,3 38,29 74,3" fill="none" stroke="#A1A1AA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                                    <line x1="3" y1="47" x2="27" y2="25" stroke="#D4D4D8" stroke-width="1.8" />
+                                    <line x1="73" y1="47" x2="49" y2="25" stroke="#D4D4D8" stroke-width="1.8" />
+                                </g>
+
+                                <!-- Título "Verificar sua identidade" -->
+                                <text x="90" y="146" fill="#18181B" font-family="Inter, sans-serif" font-size="35" font-weight="700" letter-spacing="-0.02em">Verificar sua identidade</text>
+
+                                <!-- Subtítulo e E-mail -->
+                                <text x="90" y="186" fill="#3F3F46" font-family="Inter, sans-serif" font-size="16" font-weight="400">Insira o código enviado para</text>
+                                <text x="90" y="214" fill="#18181B" font-family="Inter, sans-serif" font-size="16.5" font-weight="700">hendo.guecar@hotmail.com</text>
+
+                                <!-- 6 Caixinhas de Dígitos Lado a Lado -->
+                                <g transform="translate(90, 248)">
+                                    <rect x="0" y="0" width="78" height="94" rx="8" fill="#FFFFFF" stroke="#A1A1AA" stroke-width="2" />
+                                    <rect x="100" y="0" width="78" height="94" rx="8" fill="#FFFFFF" stroke="#A1A1AA" stroke-width="2" />
+                                    <rect x="200" y="0" width="78" height="94" rx="8" fill="#FFFFFF" stroke="#A1A1AA" stroke-width="2" />
+                                    <rect x="300" y="0" width="78" height="94" rx="8" fill="#FFFFFF" stroke="#A1A1AA" stroke-width="2" />
+                                    <rect x="400" y="0" width="78" height="94" rx="8" fill="#FFFFFF" stroke="#A1A1AA" stroke-width="2" />
+                                    <rect x="500" y="0" width="78" height="94" rx="8" fill="#FFFFFF" stroke="#A1A1AA" stroke-width="2" />
+                                </g>
+
+                                <!-- Botão "Reenviar código" -->
+                                <rect x="488" y="372" width="180" height="42" rx="21" fill="#FFFFFF" stroke="#27272A" stroke-width="2" />
+                                <text x="578" y="398" text-anchor="middle" fill="#18181B" font-family="Inter, sans-serif" font-size="14.5" font-weight="700">Reenviar código</text>
+                            </svg>
+                            <div class="no-print absolute inset-0 bg-blue-600/0 group-hover/img:bg-blue-600/5 transition-colors flex items-end justify-end p-3 pointer-events-none">
+                                <span class="opacity-0 group-hover/img:opacity-100 transition-opacity px-2.5 py-1 rounded-lg bg-slate-900/90 text-[11px] font-medium text-white shadow">
+                                    Clique para ampliar
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+        </div>
+
+        <!-- Rodapé Institucional Discreto -->
+        <footer class="mt-14 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <p class="font-medium text-slate-700">JoviTools Studio • Guia Oficial de Acesso</p>
+            
+            <div class="no-print flex items-center gap-4">
+                <button onclick="copyGuideLink()" class="inline-flex items-center gap-1.5 text-slate-600 hover:text-blue-600 transition-colors cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span>Copiar link do guia</span>
+                </button>
+
+                <span class="text-slate-300">|</span>
+
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 text-slate-600 hover:text-blue-600 transition-colors cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    <span>Imprimir / Salvar PDF</span>
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- Modal Lightbox em Tela Cheia para Ampliar qualquer uma das 2 Telas -->
+    <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8 cursor-zoom-out no-print">
+        <div onclick="event.stopPropagation()" class="relative max-w-4xl w-full rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-2xl cursor-default">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+                <span id="lightbox-title" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">Visualização Ampliada</span>
+                <button onclick="closeLightbox()" class="p-1.5 rounded-lg bg-slate-200 hover:bg-blue-600 text-slate-700 hover:text-white transition-colors cursor-pointer shrink-0" aria-label="Fechar visualização">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="lightbox-content" class="p-2 sm:p-4 bg-slate-100 flex items-center justify-center">
+                <!-- Preenchido dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica Interativa da Página -->
+    <script>
+        const TOTAL_STEPS = 2;
+        const STORAGE_KEY = 'jovitools_firefly_guide_v1';
+        let completedSteps = new Set();
+
+        const STEP_TITLES = {
+            'step-1': 'Acesse a Tela de Login e Cole o E-mail',
+            'step-2': 'Código de Verificação (Caso Peça)'
+        };
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    completedSteps = new Set(JSON.parse(saved));
+                }
+            } catch (e) {
+                console.warn('Não foi possível ler o progresso salvo.');
+            }
+            updateUI();
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify([...completedSteps]));
+            } catch (e) {
+                console.warn('Não foi possível salvar o progresso.');
+            }
+        }
+
+        function toggleStep(step) {
+            if (completedSteps.has(step)) {
+                completedSteps.delete(step);
+            } else {
+                completedSteps.add(step);
+                if (completedSteps.size === TOTAL_STEPS) {
+                    showToast('Todas as etapas foram concluídas com sucesso!');
+                }
+            }
+            saveProgress();
+            updateUI();
+        }
+
+        function markStepDone(step) {
+            if (!completedSteps.has(step)) {
+                completedSteps.add(step);
+                saveProgress();
+                updateUI();
+            }
+        }
+
+        function resetProgress() {
+            completedSteps.clear();
+            saveProgress();
+            updateUI();
+            showToast('Progresso reiniciado.');
+        }
+
+        function updateUI() {
+            const count = completedSteps.size;
+            const percentage = Math.round((count / TOTAL_STEPS) * 100);
+
+            document.getElementById('completed-count').textContent = count;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+
+            for (let i = 1; i <= TOTAL_STEPS; i++) {
+                const card = document.getElementById(`card-step-${i}`);
+                const btn = document.getElementById(`check-btn-${i}`);
+                if (!card || !btn) continue;
+
+                const circle = btn.querySelector('.check-circle');
+                const icon = circle.querySelector('svg');
+                const statusText = btn.querySelector('.step-status-text');
+
+                if (completedSteps.has(i)) {
+                    card.classList.add('completed');
+                    btn.classList.remove('border-slate-200', 'bg-slate-50', 'text-slate-600');
+                    btn.classList.add('border-blue-300', 'bg-blue-50', 'text-blue-700');
+                    circle.classList.remove('border-slate-300', 'bg-white');
+                    circle.classList.add('bg-blue-600', 'border-blue-600');
+                    icon.classList.remove('hidden');
+                    if (statusText) statusText.textContent = 'Concluída';
+                } else {
+                    card.classList.remove('completed');
+                    btn.classList.add('border-slate-200', 'bg-slate-50', 'text-slate-600');
+                    btn.classList.remove('border-blue-300', 'bg-blue-50', 'text-blue-700');
+                    circle.classList.add('border-slate-300', 'bg-white');
+                    circle.classList.remove('bg-blue-600', 'border-blue-600');
+                    icon.classList.add('hidden');
+                    if (statusText) statusText.textContent = 'Concluir etapa';
+                }
+            }
+        }
+
+        function copyEmail() {
+            const email = 'ersna.tazon@hotmail.com';
+            const tempInput = document.createElement('input');
+            tempInput.value = email;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+
+            try {
+                document.execCommand('copy');
+                const btn = document.getElementById('copy-email-btn');
+                const label = document.getElementById('copy-btn-label');
+                label.textContent = 'Copiado!';
+                btn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                btn.classList.remove('bg-white', 'text-blue-700');
+                showToast('E-mail copiado para a área de transferência!');
+
+                setTimeout(() => {
+                    label.textContent = 'Copiar e-mail';
+                    btn.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                    btn.classList.add('bg-white', 'text-blue-700');
+                }, 2200);
+            } catch (err) {
+                showToast('Não foi possível copiar o e-mail.');
+            }
+
+            document.body.removeChild(tempInput);
+        }
+
+        function copyGuideLink() {
+            const url = window.location.href;
+            const tempInput = document.createElement('input');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast('Link do guia copiado com sucesso!');
+            } catch (err) {
+                showToast('Não foi possível copiar o link.');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+
+        function openLightbox(stepId) {
+            const modal = document.getElementById('lightbox-modal');
+            const content = document.getElementById('lightbox-content');
+            const title = document.getElementById('lightbox-title');
+            const visualContainer = document.getElementById(`visual-${stepId}`);
+
+            title.textContent = STEP_TITLES[stepId] || 'Visualização Ampliada';
+            content.innerHTML = '';
+
+            if (visualContainer) {
+                const svgEl = visualContainer.querySelector('svg');
+                if (svgEl) {
+                    const cloneSvg = svgEl.cloneNode(true);
+                    cloneSvg.className = 'w-full h-auto max-h-[82vh] rounded-xl shadow-md';
+                    content.appendChild(cloneSvg);
+                }
+            }
+
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox() {
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+        });
+
+        document.addEventListener('DOMContentLoaded', loadProgress);
+    </script>
+</body>
+</html>
